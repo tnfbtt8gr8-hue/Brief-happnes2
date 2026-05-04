@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Analyst Team Workspace</title>
+  <link rel="stylesheet" href="/assets/styles.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="/assets/app.js"></script>
+</head>
+<body>
+  <main id="app" class="app-shell">
+    <section id="authScreen" class="auth-screen">
+      <div class="auth-card">
+        <div class="eyebrow">secure team workspace</div>
+        <h1>Analyst Team Workspace</h1>
+        <p>A blank workspace for up to 4 team members. Members can be humans or Bobs — AI teammates that help build the model, link evidence and challenge assessments.</p>
+        <div id="authProviderNotice" class="notice"></div>
+        <button id="googleLoginBtn" class="button primary wide">Continue with Google</button>
+        <button id="linkedinLoginBtn" class="button secondary wide">Continue with LinkedIn</button>
+        <div class="divider"><span>or</span></div>
+        <label>Email for demo login</label>
+        <input id="demoEmail" placeholder="owner@example.com" value="owner@example.com" />
+        <button id="demoLoginBtn" class="button ghost wide">Use local demo login</button>
+        <p class="muted small">Demo login stores data in this browser only. Supabase Auth can be enabled with environment variables.</p>
+      </div>
+    </section>
+
+    <section id="workspaceScreen" class="hidden">
+      <header class="topbar">
+        <div>
+          <h1>Analyst Team Workspace</h1>
+          <p class="tagline">Question / tasking → requirements model → incoming information → evidence links → assessment or warning → refine.</p>
+        </div>
+        <div class="top-actions">
+          <span id="currentUserChip" class="chip"></span>
+          <button id="saveViewBtn" class="button secondary">Save my view</button>
+          <button id="exportBtn" class="button secondary">Export JSON</button>
+          <button id="logoutBtn" class="button ghost">Log out</button>
+        </div>
+      </header>
+
+      <section class="workspace-meta">
+        <article class="card">
+          <h2>Workspace</h2>
+          <input id="workspaceName" placeholder="Workspace name" />
+          <textarea id="workspacePurpose" rows="2" placeholder="Purpose of this workspace"></textarea>
+          <button id="saveWorkspaceBtn" class="button primary">Save workspace</button>
+        </article>
+        <article class="card">
+          <h2>Team, max 4 members</h2>
+          <p class="muted small">Bobid can be added as normal team members if the team wants them. They occupy one of the 4 team slots.</p>
+          <div id="teamList" class="team-list"></div>
+          <div class="member-add-mode">
+            <button id="addEmailModeBtn" class="button secondary active" type="button">Add email</button>
+            <button id="addBobModeBtn" class="button secondary" type="button">Add Bob</button>
+          </div>
+          <div id="humanInviteForm" class="inline-form"><input id="inviteEmail" placeholder="analyst@example.com" /><select id="inviteRole"><option>Contributor</option><option>Reviewer</option><option>Viewer</option></select><button id="inviteBtn" class="button secondary">Add email</button></div>
+          <div id="bobInviteForm" class="bob-form hidden">
+            <label>Bob type<select id="bobType"><option value="builder">BuilderBob(b)</option><option value="evidence">EvidenceBob(b)</option><option value="challenge">ChallengeBob(b)</option></select></label>
+            <label>Permissions<select id="bobMode"><option>Conservative</option><option>Balanced</option><option>Autonomous draft</option></select></label>
+            <div id="bobDescription" class="notice subtle"></div>
+            <button id="addBobBtn" class="button secondary">Add Bob</button>
+          </div>
+        </article>
+        <article class="card cycle-card">
+          <h2>Cycle</h2>
+          <ol>
+            <li>Define question / need</li>
+            <li>Build requirements model</li>
+            <li>Collect / receive information</li>
+            <li>Analyze, exploit, enrich</li>
+            <li>Assess / warn</li>
+            <li>Share later via reports</li>
+            <li>Refine / retask</li>
+          </ol>
+        </article>
+      </section>
+
+      <nav class="tabbar" aria-label="Main sections">
+        <button class="tab active" data-tab="project">Project</button>
+        <button class="tab" data-tab="model">Model Builder</button>
+        <button class="tab" data-tab="collection">Collection Plan</button>
+        <button class="tab" data-tab="incoming">Incoming Information</button>
+        <button class="tab" data-tab="assessment">Assessment / Warning</button>
+        <button class="tab" data-tab="views">My Views</button>
+        <button class="tab" data-tab="bob">Bob Suggestions</button>
+        <button class="tab" data-tab="audit">Audit</button>
+      </nav>
+
+      <section id="projectTab" class="tab-panel active">
+        <article class="card hero-card">
+          <div class="eyebrow">Step 1</div>
+          <h2>Create project / case</h2>
+          <p class="muted">The system starts empty. No core question, no CCIR, no PIR, no SIR, no NAI. Start by defining what this team must answer.</p>
+          <div class="form-grid two">
+            <label>Project / case name<input id="projectName" placeholder="e.g. Eastern Europe supply chain risk" /></label>
+            <label>Project type<select id="projectType"><option>Warning</option><option>Risk Mapping</option><option>Information Collection / Assessment</option><option>Custom</option></select></label>
+            <label class="span2">Core question / need<textarea id="coreQuestion" rows="3" placeholder="What question or tasking is this team trying to answer?"></textarea></label>
+            <label class="span2">Decision / action this supports<textarea id="supportedDecision" rows="2" placeholder="What decision, warning, report or action will this assessment support?"></textarea></label>
+          </div>
+          <button id="createProjectBtn" class="button primary">Create / update project</button>
+        </article>
+        <section id="projectSummary" class="summary-grid"></section>
+      </section>
+
+      <section id="modelTab" class="tab-panel">
+        <section class="split-layout">
+          <article class="card">
+            <h2>Model Builder</h2>
+            <p class="muted">Build the structure from the core question down to specific information requirements and areas of interest.</p>
+            <div class="form-grid two">
+              <label>Object type<select id="objectType"><option value="ccir">CCIR / Critical Information Requirement</option><option value="pir">PIR / Priority Information Requirement</option><option value="indicator">Indicator</option><option value="sir">SIR / Specific Information Requirement</option><option value="nai">NAI / Area of Interest</option></select></label>
+              <label>Parent<select id="parentObject"></select></label>
+              <label>Title<input id="objectTitle" placeholder="Short title" /></label>
+              <label>Priority<select id="objectPriority"><option>High</option><option>Medium</option><option>Low</option></select></label>
+              <label class="span2">Description / question<textarea id="objectDescription" rows="3" placeholder="Describe the requirement, indicator, SIR or NAI"></textarea></label>
+              <label>Keywords<input id="objectKeywords" placeholder="comma-separated matching keywords" /></label>
+              <label>LTIOV / time value<input id="objectLtiov" placeholder="e.g. 24h, 7 days, 30 days" /></label>
+            </div>
+            <button id="addObjectBtn" class="button primary">Add to model</button>
+          </article>
+          <article class="card">
+            <h2>Active model</h2>
+            <div id="modelTree" class="model-tree"></div>
+          </article>
+        </section>
+      </section>
+
+      <section id="collectionTab" class="tab-panel">
+        <article class="card">
+          <h2>Collection Plan / Information Requirements</h2>
+          <p class="muted">This is the shared requirements-to-evidence plan. External crawler or collection software can feed incoming items into this workspace later.</p>
+          <div id="collectionPlan" class="table-wrap"></div>
+        </article>
+      </section>
+
+      <section id="incomingTab" class="tab-panel">
+        <section class="split-layout">
+          <article class="card">
+            <h2>Add incoming information</h2>
+            <div class="form-grid two">
+              <label>Title<input id="incomingTitle" placeholder="Incoming item title" /></label>
+              <label>Source<input id="incomingSource" placeholder="Source / feed / report" /></label>
+              <label class="span2">Content<textarea id="incomingContent" rows="5" placeholder="Paste summary, note, feed item, report excerpt or observation"></textarea></label>
+            </div>
+            <button id="addIncomingBtn" class="button primary">Add and auto-link</button>
+          </article>
+          <article class="card">
+            <h2>Incoming information / triage</h2>
+            <div id="incomingList" class="incoming-list"></div>
+          </article>
+        </section>
+      </section>
+
+      <section id="assessmentTab" class="tab-panel">
+        <section class="split-layout">
+          <article class="card">
+            <h2>Assessment / Warning Board</h2>
+            <div class="form-grid two">
+              <label>Assessment level<select id="assessmentLevel"><option>Not assessed</option><option>Monitoring</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label>
+              <label>Confidence<select id="assessmentConfidence"><option>Low</option><option>Medium</option><option>High</option></select></label>
+              <label class="span2">Key judgement<textarea id="assessmentJudgement" rows="4" placeholder="Write the team's current assessment or warning judgement"></textarea></label>
+              <label class="span2">What would change the assessment?<textarea id="assessmentChange" rows="3" placeholder="Information gaps, triggers, unanswered SIRs, NAI changes, evidence needed"></textarea></label>
+            </div>
+            <button id="saveAssessmentBtn" class="button primary">Save assessment</button>
+          </article>
+          <article class="card">
+            <h2>Assessment trace</h2>
+            <div id="assessmentTrace"></div>
+          </article>
+        </section>
+      </section>
+
+      <section id="viewsTab" class="tab-panel">
+        <article class="card">
+          <h2>Personal saved views</h2>
+          <p class="muted">Every analyst can save their own view without changing shared data. Shared data remains the project, model, collection plan, evidence and assessment.</p>
+          <div id="viewsList" class="view-list"></div>
+        </article>
+      </section>
+
+      <section id="bobTab" class="tab-panel">
+        <section class="split-layout">
+          <article class="card">
+            <h2>Bob Suggestions</h2>
+            <p class="muted">Bobs are team members. They do not approve final assessments or send reports. They suggest, draft, flag gaps and challenge the team based on their permission mode.</p>
+            <button id="runBobsBtn" class="button primary">Ask Bobs for suggestions</button>
+            <div id="bobTeamSummary" class="bob-summary"></div>
+          </article>
+          <article class="card">
+            <h2>Team activity from Bobs</h2>
+            <div id="bobSuggestions" class="incoming-list"></div>
+          </article>
+        </section>
+      </section>
+
+      <section id="auditTab" class="tab-panel">
+        <article class="card">
+          <h2>Audit log</h2>
+          <div id="auditLog" class="audit-log"></div>
+        </article>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

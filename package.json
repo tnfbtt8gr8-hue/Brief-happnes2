@@ -1,0 +1,11 @@
+{
+  "name": "analyst-team-workspace",
+  "version": "6.1.0",
+  "private": true,
+  "description": "Empty analyst team workspace with Bob AI teammates as team members.",
+  "scripts": {
+    "check": "node --check public/assets/app.js && node --check api/health.js && node --check api/auth/config.js",
+    "build": "npm run check",
+    "serve": "python3 -m http.server 3000 -d public"
+  }
+}
